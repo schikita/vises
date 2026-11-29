@@ -1,0 +1,35 @@
+{
+  "name": "@vises/italy-vms-start-form",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Italy VMS first-step form starter",
+  "scripts": {
+    "build": "nest build",
+    "lint": "node -e \"process.exit(0)\"",
+    "start": "nest start",
+    "start:dev": "node --env-file-if-exists=.env ./node_modules/@nestjs/cli/bin/nest.js start --watch",
+    "start:prod": "node dist/main.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.3.2",
+    "@nestjs/config": "^12.0.1",
+    "@nestjs/core": "^12.3.2",
+    "@nestjs/platform-express": "^12.3.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "patchright": "^1.64.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.11",
+    "@nestjs/schematics": "^12.0.11",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.5",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

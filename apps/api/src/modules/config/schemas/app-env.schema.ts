@@ -100,4 +100,9 @@ export const appEnvSchema = z.object({
    * Never commit a real key — use `*.example` placeholders only.
    */
   VISES_VISA_CENTER_MONITOR_API_KEY: z.string(),
+  /**
+   * Base URL for italy-workflow (Italy VMS driver). Example: `http://127.0.0.1:8102`.
+   * Empty ⇒ create run persists with automation_skipped / attempted:false (no driver call).
+   */
+  ITALY_VMS_SERVICE_URL: z.string(),
 });

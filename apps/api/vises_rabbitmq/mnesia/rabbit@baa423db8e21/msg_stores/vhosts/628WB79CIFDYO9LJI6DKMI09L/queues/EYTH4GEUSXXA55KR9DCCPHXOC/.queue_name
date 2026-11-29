@@ -1,0 +1,3 @@
+VHOST: /
+QUEUE: workflow-worker.run
+INDEX: v2

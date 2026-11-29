@@ -5,6 +5,7 @@ import { Client } from '../entities/client.entity';
 import { BalanceTransaction } from '../entities/balance-transaction.entity';
 import { ApplicationStatusHistory } from '../entities/application-status-history.entity';
 import { PortalAutofillRun } from '../entities/portal-autofill-run.entity';
+import { ItalyVmsRun } from '../entities/italy-vms-run.entity';
 import { Proxy6Proxy } from '../entities/proxy6-proxy.entity';
 import { BlsWorkflow } from '../entities/bls-workflow.entity';
 import { BlsWorkflowStep } from '../entities/bls-workflow-step.entity';
@@ -25,6 +26,7 @@ export const TYPEORM_ENTITIES = [
   BalanceTransaction,
   ApplicationStatusHistory,
   PortalAutofillRun,
+  ItalyVmsRun,
   Proxy6Proxy,
   BlsWorkflow,
   BlsWorkflowStep,

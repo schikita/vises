@@ -18,6 +18,7 @@ import { Proxy6Module } from './modules/proxy6'
 import { PiiModule } from './modules/pii'
 import { BalanceModule } from './modules/balance/balance.module'
 import { ClientsModule } from './modules/clients/clients.module'
+import { ItalyVmsModule } from './modules/italy-vms/italy-vms.module'
 
 @Module({
 	imports: [
@@ -40,6 +41,7 @@ import { ClientsModule } from './modules/clients/clients.module'
 		BlsWorkflowModule,
 		PortalScrapeModule,
 		Proxy6Module,
+		ItalyVmsModule,
 	],
 })
 export class AppModule {}

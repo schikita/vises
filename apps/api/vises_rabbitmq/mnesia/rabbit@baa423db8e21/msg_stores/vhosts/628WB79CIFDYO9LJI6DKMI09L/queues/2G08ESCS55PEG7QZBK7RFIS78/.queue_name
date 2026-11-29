@@ -1,0 +1,3 @@
+VHOST: /
+QUEUE: workflow-worker.abort
+INDEX: v2
