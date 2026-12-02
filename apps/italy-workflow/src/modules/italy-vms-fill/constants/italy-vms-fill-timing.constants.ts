@@ -1,0 +1,5 @@
+export const ITALY_VMS_FILL_KEY_DELAY_MS = 40;
+
+export const ITALY_VMS_FILL_ACTION_TIMEOUT_MS = 45_000;
+
+export const ITALY_VMS_FILL_POLL_INTERVAL_MS = 250;

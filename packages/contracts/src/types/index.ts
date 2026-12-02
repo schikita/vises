@@ -69,3 +69,14 @@ export type {
   AnalyticsQueryDto,
   AnalyticsStatusBucketDto,
 } from './analytics.types';
+export type {
+  MailboxCreateDto,
+  MailboxDto,
+  MailboxListDto,
+} from './mailbox.types';
+export type {
+  MailAttachmentMetadataDto,
+  MailMessageDetailDto,
+  MailMessageListDto,
+  MailMessageSummaryDto,
+} from './mail-message.types';

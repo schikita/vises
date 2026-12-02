@@ -1,0 +1,3 @@
+VHOST: /
+QUEUE: italy-workflow-worker.run
+INDEX: v2

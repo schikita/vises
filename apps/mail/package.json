@@ -1,0 +1,50 @@
+{
+  "name": "@vises/mail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vises first-party inbound mail service (HTTP + SMTP)",
+  "scripts": {
+    "build": "nest build",
+    "lint": "node -e \"process.exit(0)\"",
+    "start": "nest start",
+    "start:dev": "dotenv run -f .env.dev.local -- nest start --watch",
+    "start:prod": "node dist/main.js",
+    "seed:local-demo": "nest build && dotenv run -f .env.dev.local -- node dist/scripts/seed-local-demo.js",
+    "typeorm": "dotenv run -f .env.dev.local -- typeorm",
+    "migration:generate": "nest build && dotenv run -f .env.dev.local -- typeorm migration:generate ./src/modules/database/migrations/Migration -d ./dist/modules/database/typeorm.datasource.js",
+    "migration:run": "nest build && dotenv run -f .env.dev.local -- typeorm migration:run -d ./dist/modules/database/typeorm.datasource.js",
+    "migration:revert": "nest build && dotenv run -f .env.dev.local -- typeorm migration:revert -d ./dist/modules/database/typeorm.datasource.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.3.2",
+    "@nestjs/config": "12.0.1",
+    "@nestjs/core": "12.3.2",
+    "@nestjs/platform-express": "12.3.2",
+    "@nestjs/typeorm": "12.0.2",
+    "@vises/contracts": "workspace:*",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "dotenv": "18.0.9",
+    "mailparser": "^3.15.1",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "smtp-server": "^3.21.8",
+    "typeorm": "1.1.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "12.0.11",
+    "@nestjs/schematics": "12.0.11",
+    "@types/express": "5.0.6",
+    "@types/mailparser": "^3.9.0",
+    "@types/node": "26.6.5",
+    "@types/pg": "8.23.1",
+    "@types/smtp-server": "^3.5.13",
+    "dotenv-cli": "^11.0.0",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
