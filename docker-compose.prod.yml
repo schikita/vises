@@ -5,11 +5,16 @@
 #   apps/api/.env.prod
 #   apps/workflow-worker/.env.prod
 #   apps/web/.env.prod
+#   apps/mail/.env.prod (for `mail` + `mail-db`)
 
 services:
   db:
     env_file:
       - apps/api/.env.prod
+
+  mail-db:
+    env_file:
+      - apps/mail/.env.prod
 
   api:
     env_file:
@@ -25,6 +30,12 @@ services:
       - vises_uploads:/uploads
       - vises_logs:/logs
 
+  mail:
+    env_file:
+      - apps/mail/.env.prod
+    volumes:
+      - vises_mail_attachments:/mail-attachments
+
   web:
     env_file:
       - apps/web/.env.prod
@@ -32,3 +43,4 @@ services:
 volumes:
   vises_uploads:
   vises_logs:
+  vises_mail_attachments:

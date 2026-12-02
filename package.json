@@ -10,9 +10,9 @@
 	"scripts": {
 		"build": "turbo run build",
 		"lint": "turbo run lint",
-		"dev": "pnpm run \"/^dev:(api|worker|web)$/\"",
+		"dev": "pnpm run \"/^dev:(api|spain-workflow|web)$/\"",
 		"dev:api": "pnpm --filter @vises/api run start:dev",
-		"dev:worker": "pnpm --filter @vises/workflow-worker run start:dev",
+		"dev:mail": "pnpm --filter @vises/mail run start:dev",
 		"dev:web": "pnpm --filter @vises/web run dev"
 	},
 	"devDependencies": {

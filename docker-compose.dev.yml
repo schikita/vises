@@ -1,15 +1,21 @@
 # Dev overrides. Use with the base file:
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --watch
+# Mail local stack:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mail-db mail
 # Requires:
 #   apps/api/.env.dev  (from .env.dev.example)
 #   apps/workflow-worker/.env.dev
 #   apps/web/.env.dev  (from .env.dev.example)
+#   apps/mail/.env.dev (from .env.dev.example) — for `mail` + `mail-db`
 #
 # Nginx runs inside the `web` container (apps/web/docker/nginx.conf).
 #
 # URLs (login / SPA at root):
 #   local:  http://localhost:8090/
 #   remote: http://go-vises.top/   (DNS A → server; host :80 published)
+# Mail:
+#   HTTP:   http://127.0.0.1:8103/api/health
+#   SMTP:   127.0.0.1:2525  (apps/mail inbound listener)
 
 services:
   db:
@@ -17,6 +23,12 @@ services:
       - apps/api/.env.dev
     ports: !override
       - "127.0.0.1:5432:5432"
+
+  mail-db:
+    env_file:
+      - apps/mail/.env.dev
+    ports: !override
+      - "127.0.0.1:5433:5432"
 
   rabbitmq:
     ports: !override
@@ -62,6 +74,31 @@ services:
           ignore:
             - node_modules/
             - dist/
+            - .env
+            - .env.*
+            - "*.md"
+        - action: rebuild
+          path: ./packages
+          ignore:
+            - "**/node_modules/**"
+            - "**/dist/**"
+
+  mail:
+    env_file:
+      - apps/mail/.env.dev
+    ports: !override
+      - "127.0.0.1:8103:8103"
+      - "127.0.0.1:2525:2525"
+    volumes:
+      - vises_mail_attachments:/mail-attachments
+    develop:
+      watch:
+        - action: rebuild
+          path: ./apps/mail
+          ignore:
+            - node_modules/
+            - dist/
+            - data/
             - .env
             - .env.*
             - "*.md"

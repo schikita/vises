@@ -1,14 +1,17 @@
-# Root compose: db + rabbitmq + api + workflow-worker + web.
+# Root compose: db + rabbitmq + api + workflow-worker + web + mail.
 # Dev (with image rebuild on code changes):
 #   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --watch
+# Mail-only local stack (see docs/sdd/mail-service/06-local-and-deploy.md):
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mail-db mail
 # Prod:
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
-# Target images: apps/api, apps/workflow-worker, apps/web (DEC-023).
+# Target images: apps/api, apps/workflow-worker, apps/web, apps/mail (DEC-023 / mail-service).
 # Interim dual-folder `backend/` may still exist for host Nest; default compose
 # builds from monorepo apps/*.
 # Env is injected via dev/prod env_file (not baked into images).
-# Copy env examples first — see apps/api/.env.*.example and apps/web/.env.*.example.
+# Copy env examples first — see apps/api/.env.*.example, apps/mail/.env.*.example,
+# and apps/web/.env.*.example.
 
 services:
   db:
@@ -18,6 +21,18 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U vises"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Dedicated Postgres for @vises/mail (own user + database). Schema via TypeORM migrations.
+  mail-db:
+    image: postgres:18.6-alpine
+    volumes:
+      - ./apps/mail/vises_mail_pg:/var/lib/postgresql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -62,6 +77,20 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  mail:
+    build:
+      context: .
+      dockerfile: apps/mail/Dockerfile
+    ports:
+      - "8103:8103"
+      - "2525:2525"
+    volumes:
+      - vises_mail_attachments:/mail-attachments
+    depends_on:
+      mail-db:
+        condition: service_healthy
+    restart: unless-stopped
+
   web:
     build:
       context: .
@@ -76,3 +105,4 @@ volumes:
   vises_pg:
   vises_uploads:
   vises_logs:
+  vises_mail_attachments:

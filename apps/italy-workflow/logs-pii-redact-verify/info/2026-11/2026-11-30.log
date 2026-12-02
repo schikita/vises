@@ -1,0 +1,24 @@
+2026-11-30 23:07:34.394 | INFO | NestFactory | Starting Nest application...
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | AppModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | AppConfigModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | MailTmModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | ItalyVmsFillModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | ConfigHostModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | HealthModule dependencies initialized
+2026-11-30 23:07:34.394 | INFO | InstanceLoader | ConfigModule dependencies initialized
+2026-11-30 23:07:34.395 | INFO | InstanceLoader | LoggerModule dependencies initialized
+2026-11-30 23:07:34.395 | INFO | InstanceLoader | MessagingModule dependencies initialized
+2026-11-30 23:07:34.395 | INFO | InstanceLoader | ItalyVmsWorkflowModule dependencies initialized
+2026-11-30 23:07:34.395 | INFO | RoutesResolver | HealthController {/api}:
+2026-11-30 23:07:34.395 | INFO | RouterExplorer | Mapped {/api/health, GET} route
+2026-11-30 23:07:34.395 | INFO | RoutesResolver | ItalyVmsWorkflowController {/api/italy-vms}:
+2026-11-30 23:07:34.395 | INFO | RouterExplorer | Mapped {/api/italy-vms/workflow, POST} route
+2026-11-30 23:07:34.395 | INFO | WorkflowBusConsumerService | workflow_bus_consumer_ready queues=italy-workflow-worker.run,italy-workflow-worker.abort
+2026-11-30 23:07:34.395 | INFO | NestApplication | Nest application successfully started
+2026-11-30 23:07:58.225 | INFO | ItalyVmsWorkflowService | phase=browser-launch
+2026-11-30 23:07:58.967 | INFO | ItalyVmsWorkflow | phase=navigate
+2026-11-30 23:08:11.420 | INFO | ItalyVmsWorkflow | phase=mail-open
+2026-11-30 23:08:12.172 | INFO | ItalyVmsWorkflow | phase=mail-notice
+2026-11-30 23:08:14.619 | INFO | ItalyVmsWorkflow | phase=mail-address-ready
+2026-11-30 23:08:14.694 | INFO | ItalyVmsWorkflowService | phase=mismatch status=422
+2026-11-30 23:28:52.778 | INFO | HTTP | method=GET path=/api/health status=200 durationMs=1 requestId=a610c6d6-af1c-450d-b4bc-52ebc7016729 requestBody=- responseBody={"ok":true}
