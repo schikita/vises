@@ -1,30 +1,35 @@
 import {
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  OnModuleInit,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { simpleParser } from 'mailparser';
-import { SMTPServer, type SMTPServerSession } from 'smtp-server';
-import type { AppEnv } from '../config';
-import { MailboxesService } from '../mailboxes/mailboxes.service';
-import { MessagesService } from '../messages/messages.service';
-import { MAIL_SKIP_SMTP_LISTEN_ENV } from './constants';
-import type { AcceptedSmtpRecipient } from './inbound-smtp.types';
+	Injectable,
+	Logger,
+	OnModuleDestroy,
+	OnModuleInit,
+} from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
+import { simpleParser } from 'mailparser'
 import {
-  collectSmtpDataStream,
-  createSmtpTemporaryFailureError,
-  createSmtpUserUnknownError,
-  extractFirstAddress,
-  mapParsedAttachments,
-  normalizeSmtpAddress,
-  resolveParsedDate,
-  resolveParsedHtmlBody,
-  resolveParsedRfcMessageId,
-  resolveParsedSubject,
-  resolveParsedTextBody,
-} from './utils';
+	SMTPServer,
+	SMTPServerOptions,
+	type SMTPServerSession,
+} from 'smtp-server'
+import type { AppEnv } from '../config'
+import { MailboxesService } from '../mailboxes/mailboxes.service'
+import { MessagesService } from '../messages/messages.service'
+import { MAIL_SKIP_SMTP_LISTEN_ENV } from './constants'
+import type { AcceptedSmtpRecipient } from './inbound-smtp.types'
+import {
+	collectSmtpDataStream,
+	createSmtpTemporaryFailureError,
+	createSmtpUserUnknownError,
+	extractFirstAddress,
+	mapParsedAttachments,
+	normalizeSmtpAddress,
+	resolveParsedDate,
+	resolveParsedHtmlBody,
+	resolveParsedRfcMessageId,
+	resolveParsedSubject,
+	resolveParsedTextBody,
+} from './utils'
+import * as fs from 'fs'
 
 /**
  * Nest lifecycle provider: binds a private SMTP listener and stores matching
@@ -32,171 +37,208 @@ import {
  */
 @Injectable()
 export class InboundSmtpService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger(InboundSmtpService.name);
-  private server: SMTPServer | null = null;
+	private readonly logger = new Logger(InboundSmtpService.name)
+	private server: SMTPServer | null = null
 
-  constructor(
-    private readonly config: ConfigService<AppEnv, true>,
-    private readonly mailboxesService: MailboxesService,
-    private readonly messagesService: MessagesService,
-  ) {}
+	constructor(
+		private readonly config: ConfigService<AppEnv, true>,
+		private readonly mailboxesService: MailboxesService,
+		private readonly messagesService: MessagesService
+	) {}
 
-  async onModuleInit(): Promise<void> {
-    if (process.env[MAIL_SKIP_SMTP_LISTEN_ENV] === '1') {
-      this.logger.log(
-        `SMTP inbound skipped (${MAIL_SKIP_SMTP_LISTEN_ENV}=1)`,
-      );
-      return;
-    }
+	async onModuleInit(): Promise<void> {
+		if (process.env[MAIL_SKIP_SMTP_LISTEN_ENV] === '1') {
+			this.logger.log(`SMTP inbound skipped (${MAIL_SKIP_SMTP_LISTEN_ENV}=1)`)
+			return
+		}
 
-    const host = this.config.get('MAIL_SMTP_LISTEN_HOST', { infer: true });
-    const port = Number(
-      this.config.get('MAIL_SMTP_LISTEN_PORT', { infer: true }),
-    );
+		const host = this.config.get('MAIL_SMTP_LISTEN_HOST', { infer: true })
+		const port = Number(
+			this.config.get('MAIL_SMTP_LISTEN_PORT', { infer: true })
+		)
 
-    const server = new SMTPServer({
-      disabledCommands: ['AUTH'],
-      logger: false,
-      disableReverseLookup: true,
-      onMailFrom: (_address, _session, callback) => {
-        callback();
-      },
-      onRcptTo: (address, _session, callback) => {
-        void this.handleRcptTo(address.address)
-          .then(() => {
-            callback();
-          })
-          .catch((error: unknown) => {
-            callback(error instanceof Error ? error : createSmtpUserUnknownError());
-          });
-      },
-      onData: (stream, session, callback) => {
-        void this.handleData(stream, session)
-          .then(() => {
-            callback();
-          })
-          .catch((error: unknown) => {
-            if (error instanceof Error && 'responseCode' in error) {
-              callback(error);
-              return;
-            }
-            this.logger.error(
-              `SMTP DATA failed session=${session.id}: ${
-                error instanceof Error ? error.message : 'unknown error'
-              }`,
-            );
-            callback(
-              createSmtpTemporaryFailureError('Temporary failure storing message'),
-            );
-          });
-      },
-    });
+		const certPath = '/etc/letsencrypt/live/fast-vises.online/fullchain.pem'
+		const keyPath = '/etc/letsencrypt/live/fast-vises.online/privkey.pem'
 
-    server.on('error', (error: Error) => {
-      this.logger.error(`SMTP server error: ${error.message}`);
-    });
+		let tlsOptions: { key: Buffer; cert: Buffer } | undefined = undefined
 
-    this.server = server;
+		try {
+			if (fs.existsSync(certPath) && fs.existsSync(keyPath)) {
+				tlsOptions = {
+					key: fs.readFileSync(keyPath),
+					cert: fs.readFileSync(certPath),
+				}
+				this.logger.log(
+					'TLS certificates loaded successfully. STARTTLS is enabled.'
+				)
+			} else {
+				this.logger.warn(
+					'TLS certificates not found at expected paths. STARTTLS is DISABLED. SMTP will run in plaintext.'
+				)
+			}
+		} catch (error: unknown) {
+			this.logger.warn(
+				`Failed to read TLS certificates: ${
+					error instanceof Error ? error.message : 'unknown error'
+				}. STARTTLS is DISABLED.`
+			)
+		}
 
-    await new Promise<void>((resolve, reject) => {
-      const onListenError = (error: Error): void => {
-        reject(error);
-      };
-      server.once('error', onListenError);
-      server.listen(port, host, () => {
-        server.removeListener('error', onListenError);
-        this.logger.log(`SMTP inbound listening on ${host}:${port}`);
-        resolve();
-      });
-    });
-  }
+		const serverOptions: SMTPServerOptions = {
+			disabledCommands: ['AUTH'],
+			logger: false,
+			disableReverseLookup: true,
+			secure: false,
+			onMailFrom: (_address, _session, callback) => {
+				callback()
+			},
+			onRcptTo: (address, _session, callback) => {
+				void this.handleRcptTo(address.address)
+					.then(() => {
+						callback()
+					})
+					.catch((error: unknown) => {
+						callback(
+							error instanceof Error ? error : createSmtpUserUnknownError()
+						)
+					})
+			},
+			onData: (stream, session, callback) => {
+				void this.handleData(stream, session)
+					.then(() => {
+						callback()
+					})
+					.catch((error: unknown) => {
+						if (error instanceof Error && 'responseCode' in error) {
+							callback(error)
+							return
+						}
+						this.logger.error(
+							`SMTP DATA failed session=${session.id}: ${
+								error instanceof Error ? error.message : 'unknown error'
+							}`
+						)
+						callback(
+							createSmtpTemporaryFailureError(
+								'Temporary failure storing message'
+							)
+						)
+					})
+			},
+		}
 
-  async onModuleDestroy(): Promise<void> {
-    const server = this.server;
-    this.server = null;
-    if (!server) {
-      return;
-    }
+		if (tlsOptions) {
+			serverOptions.key = tlsOptions.key
+			serverOptions.cert = tlsOptions.cert
+		}
 
-    await new Promise<void>((resolve) => {
-      server.close(() => {
-        this.logger.log('SMTP inbound listener stopped');
-        resolve();
-      });
-    });
-  }
+		const server = new SMTPServer(serverOptions)
 
-  private async handleRcptTo(rawAddress: string): Promise<void> {
-    const address = normalizeSmtpAddress(rawAddress);
-    const mailbox = await this.mailboxesService.findActiveByAddress(address);
-    if (!mailbox) {
-      this.logger.log(`SMTP RCPT rejected address=${address}`);
-      throw createSmtpUserUnknownError();
-    }
-  }
+		server.on('error', (error: Error) => {
+			this.logger.error(`SMTP server error: ${error.message}`)
+		})
 
-  private async handleData(
-    stream: NodeJS.ReadableStream & {
-      byteLength: number;
-      sizeExceeded: boolean;
-    },
-    session: SMTPServerSession,
-  ): Promise<void> {
-    const raw = await collectSmtpDataStream(stream);
-    const parsed = await simpleParser(raw);
+		this.server = server
 
-    const recipients = await this.resolveAcceptedRecipients(session);
-    if (recipients.length === 0) {
-      this.logger.warn(
-        `SMTP DATA with no accepted recipients session=${session.id} bytes=${raw.byteLength}`,
-      );
-      throw createSmtpUserUnknownError();
-    }
+		await new Promise<void>((resolve, reject) => {
+			const onListenError = (error: Error): void => {
+				reject(error)
+			}
+			server.once('error', onListenError)
+			server.listen(port, host, () => {
+				server.removeListener('error', onListenError)
+				this.logger.log(`SMTP inbound listening on ${host}:${port}`)
+				resolve()
+			})
+		})
+	}
 
-    const fromAddress = extractFirstAddress(parsed.from) || 'unknown@localhost';
-    const subject = resolveParsedSubject(parsed.subject);
-    const rfcMessageId = resolveParsedRfcMessageId(parsed.messageId);
-    const date = resolveParsedDate(parsed.date);
-    const textBody = resolveParsedTextBody(parsed.text);
-    const htmlBody = resolveParsedHtmlBody(parsed.html);
-    const attachments = mapParsedAttachments(parsed.attachments);
+	async onModuleDestroy(): Promise<void> {
+		const server = this.server
+		this.server = null
+		if (!server) {
+			return
+		}
 
-    for (const recipient of recipients) {
-      const stored = await this.messagesService.storeInboundMessage({
-        mailboxId: recipient.mailboxId,
-        fromAddress,
-        toAddress: recipient.address,
-        subject,
-        rfcMessageId,
-        date,
-        textBody,
-        htmlBody,
-        attachments,
-      });
+		await new Promise<void>(resolve => {
+			server.close(() => {
+				this.logger.log('SMTP inbound listener stopped')
+				resolve()
+			})
+		})
+	}
 
-      this.logger.log(
-        `SMTP inbound stored messageId=${stored.messageId} mailboxId=${stored.mailboxId} attachments=${stored.attachmentCount} session=${session.id}`,
-      );
-    }
-  }
+	private async handleRcptTo(rawAddress: string): Promise<void> {
+		const address = normalizeSmtpAddress(rawAddress)
+		const mailbox = await this.mailboxesService.findActiveByAddress(address)
+		if (!mailbox) {
+			this.logger.log(`SMTP RCPT rejected address=${address}`)
+			throw createSmtpUserUnknownError()
+		}
+	}
 
-  private async resolveAcceptedRecipients(
-    session: SMTPServerSession,
-  ): Promise<AcceptedSmtpRecipient[]> {
-    const accepted: AcceptedSmtpRecipient[] = [];
+	private async handleData(
+		stream: NodeJS.ReadableStream & {
+			byteLength: number
+			sizeExceeded: boolean
+		},
+		session: SMTPServerSession
+	): Promise<void> {
+		const raw = await collectSmtpDataStream(stream)
+		const parsed = await simpleParser(raw)
 
-    for (const rcpt of session.envelope.rcptTo) {
-      const address = normalizeSmtpAddress(rcpt.address);
-      const mailbox = await this.mailboxesService.findActiveByAddress(address);
-      if (!mailbox) {
-        continue;
-      }
-      accepted.push({
-        address: mailbox.address,
-        mailboxId: mailbox.id,
-      });
-    }
+		const recipients = await this.resolveAcceptedRecipients(session)
+		if (recipients.length === 0) {
+			this.logger.warn(
+				`SMTP DATA with no accepted recipients session=${session.id} bytes=${raw.byteLength}`
+			)
+			throw createSmtpUserUnknownError()
+		}
 
-    return accepted;
-  }
+		const fromAddress = extractFirstAddress(parsed.from) || 'unknown@localhost'
+		const subject = resolveParsedSubject(parsed.subject)
+		const rfcMessageId = resolveParsedRfcMessageId(parsed.messageId)
+		const date = resolveParsedDate(parsed.date)
+		const textBody = resolveParsedTextBody(parsed.text)
+		const htmlBody = resolveParsedHtmlBody(parsed.html)
+		const attachments = mapParsedAttachments(parsed.attachments)
+
+		for (const recipient of recipients) {
+			const stored = await this.messagesService.storeInboundMessage({
+				mailboxId: recipient.mailboxId,
+				fromAddress,
+				toAddress: recipient.address,
+				subject,
+				rfcMessageId,
+				date,
+				textBody,
+				htmlBody,
+				attachments,
+			})
+
+			this.logger.log(
+				`SMTP inbound stored messageId=${stored.messageId} mailboxId=${stored.mailboxId} attachments=${stored.attachmentCount} session=${session.id}`
+			)
+		}
+	}
+
+	private async resolveAcceptedRecipients(
+		session: SMTPServerSession
+	): Promise<AcceptedSmtpRecipient[]> {
+		const accepted: AcceptedSmtpRecipient[] = []
+
+		for (const rcpt of session.envelope.rcptTo) {
+			const address = normalizeSmtpAddress(rcpt.address)
+			const mailbox = await this.mailboxesService.findActiveByAddress(address)
+			if (!mailbox) {
+				continue
+			}
+			accepted.push({
+				address: mailbox.address,
+				mailboxId: mailbox.id,
+			})
+		}
+
+		return accepted
+	}
 }
