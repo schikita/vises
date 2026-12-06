@@ -1,7 +1,6 @@
 import { Injectable, type LogLevel } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Logger as WinstonLogger } from 'winston';
-import type { ItalyVmsEnv } from '../config/italy-vms-env.types';
 import type { IAppLogger } from './interfaces';
 import { createWinstonInstance } from './utils/create-winston-instance.util';
 
@@ -13,8 +12,9 @@ import { createWinstonInstance } from './utils/create-winston-instance.util';
 export class WinstonLoggerService implements IAppLogger {
   private readonly winston: WinstonLogger;
 
-  constructor(config: ConfigService<ItalyVmsEnv, true>) {
-    const logDir = config.get('LOG_DIR', { infer: true });
+  constructor(config: ConfigService) {
+    const raw: unknown = config.get('LOG_DIR');
+    const logDir = typeof raw === 'string' ? raw : '';
     this.winston = createWinstonInstance({ logDir });
   }
 

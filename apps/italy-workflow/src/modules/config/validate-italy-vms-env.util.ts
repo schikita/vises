@@ -13,7 +13,11 @@ const isItalyVmsEnv = (value: unknown): value is ItalyVmsEnv => {
     Number.isInteger(value.PORT) &&
     typeof value.ITALY_VMS_FORM_URL === 'string' &&
     value.ITALY_VMS_FORM_URL.length > 0 &&
-    typeof value.ITALY_VMS_HEADED === 'boolean'
+    typeof value.ITALY_VMS_HEADED === 'boolean' &&
+    typeof value.MAIL_SERVICE_URL === 'string' &&
+    value.MAIL_SERVICE_URL.length > 0 &&
+    typeof value.VISES_MAIL_SERVICE_API_KEY === 'string' &&
+    value.VISES_MAIL_SERVICE_API_KEY.length > 0
   );
 };
 
@@ -22,6 +26,8 @@ export const validateItalyVmsEnv = (env: Record<string, unknown>): ItalyVmsEnv =
     PORT: env.PORT,
     ITALY_VMS_FORM_URL: env.ITALY_VMS_FORM_URL,
     ITALY_VMS_HEADED: env.ITALY_VMS_HEADED,
+    MAIL_SERVICE_URL: env.MAIL_SERVICE_URL,
+    VISES_MAIL_SERVICE_API_KEY: env.VISES_MAIL_SERVICE_API_KEY,
   });
   if (!parsed.success) {
     const details = parsed.error.issues

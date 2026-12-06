@@ -21,6 +21,7 @@ export const HTTP_ACCESS_LOG_TRUNCATION_MARKER = '...[truncated]';
  */
 export const HTTP_ACCESS_LOG_SENSITIVE_FIELD_KEYS = [
   'password',
+  'firstPassword',
   'token',
   'accessToken',
   'refreshToken',
@@ -28,11 +29,13 @@ export const HTTP_ACCESS_LOG_SENSITIVE_FIELD_KEYS = [
   'apiKey',
   'authorization',
   'passportNumber',
+  'ownerExternalId',
   'homeAddress',
   'issuedBy',
   'email',
   'phone',
   'mailboxAddress',
+  'code',
   'address',
   'street',
   'employerAddress',

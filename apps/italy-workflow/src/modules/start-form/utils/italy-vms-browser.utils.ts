@@ -33,6 +33,7 @@ import type {
   ItalyVmsPatchrightModule,
   ItalyVmsPatchrightPage,
 } from '../types/patchright-surface.types';
+import type { ItalyVmsStartFormMailOps } from '../types/start-form-mail-ops.types';
 import type {
   ItalyVmsBrowserFailure,
   ItalyVmsSelectOption,
@@ -45,14 +46,6 @@ import {
   readSelectOptions,
   typeIntoField,
 } from './italy-vms-input.utils';
-import {
-  acceptMailTmNotice,
-  clickMailTmBack,
-  openFirstInboxMessage,
-  openMailTmPage,
-  readMailboxAddress,
-  readMailboxConfirmationCode,
-} from './mail-tm.utils';
 import {
   attachItalyVmsDialogCollector,
   attachItalyVmsPageErrorCollector,
@@ -219,8 +212,8 @@ const toStartFormResult = async (
 
 export const runItalyVmsStartForm = async (
   page: ItalyVmsPatchrightPage,
-  mailPage: ItalyVmsPatchrightPage,
   input: ItalyVmsStartFormInput,
+  mail: ItalyVmsStartFormMailOps,
 ): Promise<ItalyVmsStartFormResult> => {
   const dialogMessages: string[] = [];
   const pageErrors: string[] = [];
@@ -231,14 +224,8 @@ export const runItalyVmsStartForm = async (
   logger.log('phase=navigate');
   await openItalyVmsForm(page, input.formUrl);
 
-  logger.log('phase=mail-open');
-  await mailPage.bringToFront();
-  await openMailTmPage(mailPage);
-  logger.log('phase=mail-notice');
-  await acceptMailTmNotice(mailPage);
-  const mailboxAddress = await readMailboxAddress(mailPage);
+  const mailboxAddress = mail.mailboxAddress;
   logger.log('phase=mail-address-ready');
-  await page.bringToFront();
 
   const centerSelect = await waitForVisibleControl(
     page,
@@ -339,12 +326,9 @@ export const runItalyVmsStartForm = async (
       throw new Error(ITALY_VMS_EMAIL_ADDRESS_MISMATCH_MESSAGE);
     }
 
-    await mailPage.bringToFront();
-    await openFirstInboxMessage(mailPage);
-    const confirmationCode = await readMailboxConfirmationCode(mailPage);
+    logger.log('phase=mail-otp-wait');
+    const confirmationCode = await mail.waitForVerificationCode();
     logger.log('phase=mail-code-ready');
-    await clickMailTmBack(mailPage);
-    await page.bringToFront();
 
     logger.log('phase=type-otp');
     await typeIntoField(

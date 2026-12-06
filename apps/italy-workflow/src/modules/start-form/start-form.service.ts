@@ -1,5 +1,6 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { MailClientService } from '../mail-client/mail-client.service';
 import type { StartFormRequestDto } from './dto/start-form-request.dto';
 import type { ItalyVmsPatchrightBrowser } from './types/patchright-surface.types';
 import type { ItalyVmsStartFormResult } from './types/start-form-result.types';
@@ -15,120 +16,135 @@ import { isItalyVmsOptionMismatch } from './utils/italy-vms-input.utils';
 export class StartFormService {
   private readonly logger = new Logger(StartFormService.name);
 
-  constructor(private readonly configService: ConfigService) {}
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly mailClient: MailClientService,
+  ) {}
 
   async startForm(body: StartFormRequestDto): Promise<ItalyVmsStartFormResult> {
     const formUrl = this.readFormUrl();
     const headed = this.readHeaded();
+    const ownerExternalId = body.passport.passportNumber.trim();
+
     let browser: ItalyVmsPatchrightBrowser | undefined;
     try {
+      this.logger.log('phase=mail-ensure');
+      const mailbox = await this.mailClient.ensureMailbox(ownerExternalId);
+
       this.logger.log('phase=browser-launch');
       browser = await launchItalyVmsBrowser(headed);
       const context = await browser.newContext({
         viewport: { width: 1280, height: 900 },
       });
       const page = await context.newPage();
-      const mailPage = await context.newPage();
-      return await runItalyVmsStartForm(page, mailPage, {
-        formUrl,
-        visaCenter: body.visaCenter,
-        visaType: body.visaType,
-        applicantCount: body.applicantCount,
-        passport: {
-          citizenship: body.passport.citizenship,
-          otherCitizenship: body.passport.otherCitizenship,
-          surnameRu: body.passport.surnameRu,
-          givenNameRu: body.passport.givenNameRu,
-          patronymicRu: body.passport.patronymicRu,
-          birthDate: {
-            day: body.passport.birthDate.day,
-            month: body.passport.birthDate.month,
-            year: body.passport.birthDate.year,
+      return await runItalyVmsStartForm(
+        page,
+        {
+          formUrl,
+          visaCenter: body.visaCenter,
+          visaType: body.visaType,
+          applicantCount: body.applicantCount,
+          passport: {
+            citizenship: body.passport.citizenship,
+            otherCitizenship: body.passport.otherCitizenship,
+            surnameRu: body.passport.surnameRu,
+            givenNameRu: body.passport.givenNameRu,
+            patronymicRu: body.passport.patronymicRu,
+            birthDate: {
+              day: body.passport.birthDate.day,
+              month: body.passport.birthDate.month,
+              year: body.passport.birthDate.year,
+            },
+            gender: body.passport.gender,
+            passportNumber: body.passport.passportNumber,
+            surnameEn: body.passport.surnameEn,
+            givenNameEn: body.passport.givenNameEn,
+            issuedOn: {
+              day: body.passport.issuedOn.day,
+              month: body.passport.issuedOn.month,
+              year: body.passport.issuedOn.year,
+            },
+            validUntil: {
+              day: body.passport.validUntil.day,
+              month: body.passport.validUntil.month,
+              year: body.passport.validUntil.year,
+            },
+            issuedBy: body.passport.issuedBy,
+            childInParentPassport: body.passport.childInParentPassport,
+            homeCity: body.passport.homeCity,
+            homeAddress: body.passport.homeAddress,
+            email: body.passport.email,
+            phone: body.passport.phone,
+            occupation: body.passport.occupation,
+            employerName: body.passport.employerName,
+            employerPostal: body.passport.employerPostal,
+            employerPhone: body.passport.employerPhone,
+            employerEmail: body.passport.employerEmail,
+            employerCity: body.passport.employerCity,
+            employerAddress: body.passport.employerAddress,
+            additionalPurpose: body.passport.additionalPurpose,
           },
-          gender: body.passport.gender,
-          passportNumber: body.passport.passportNumber,
-          surnameEn: body.passport.surnameEn,
-          givenNameEn: body.passport.givenNameEn,
-          issuedOn: {
-            day: body.passport.issuedOn.day,
-            month: body.passport.issuedOn.month,
-            year: body.passport.issuedOn.year,
+          tripData: {
+            firstEntryCountry: body.tripData.firstEntryCountry,
+            visaEntries: body.tripData.visaEntries,
+            tripStart: {
+              day: body.tripData.tripStart.day,
+              month: body.tripData.tripStart.month,
+              year: body.tripData.tripStart.year,
+            },
+            tripEnd: {
+              day: body.tripData.tripEnd.day,
+              month: body.tripData.tripEnd.month,
+              year: body.tripData.tripEnd.year,
+            },
+            fingerprintsLastFiveYears: body.tripData.fingerprintsLastFiveYears,
+            kinshipDegree: body.tripData.kinshipDegree,
           },
-          validUntil: {
-            day: body.passport.validUntil.day,
-            month: body.passport.validUntil.month,
-            year: body.passport.validUntil.year,
-          },
-          issuedBy: body.passport.issuedBy,
-          childInParentPassport: body.passport.childInParentPassport,
-          homeCity: body.passport.homeCity,
-          homeAddress: body.passport.homeAddress,
-          email: body.passport.email,
-          phone: body.passport.phone,
-          occupation: body.passport.occupation,
-          employerName: body.passport.employerName,
-          employerPostal: body.passport.employerPostal,
-          employerPhone: body.passport.employerPhone,
-          employerEmail: body.passport.employerEmail,
-          employerCity: body.passport.employerCity,
-          employerAddress: body.passport.employerAddress,
-          additionalPurpose: body.passport.additionalPurpose,
-        },
-        tripData: {
-          firstEntryCountry: body.tripData.firstEntryCountry,
-          visaEntries: body.tripData.visaEntries,
-          tripStart: {
-            day: body.tripData.tripStart.day,
-            month: body.tripData.tripStart.month,
-            year: body.tripData.tripStart.year,
-          },
-          tripEnd: {
-            day: body.tripData.tripEnd.day,
-            month: body.tripData.tripEnd.month,
-            year: body.tripData.tripEnd.year,
-          },
-          fingerprintsLastFiveYears: body.tripData.fingerprintsLastFiveYears,
-          kinshipDegree: body.tripData.kinshipDegree,
-        },
-        residence: {
-          hostType: body.residence.hostType,
-          invitation:
-            body.residence.invitation === undefined
-              ? undefined
-              : {
-                  givenName: body.residence.invitation.givenName,
-                  surname: body.residence.invitation.surname,
-                  birthDate: {
-                    day: body.residence.invitation.birthDate.day,
-                    month: body.residence.invitation.birthDate.month,
-                    year: body.residence.invitation.birthDate.year,
+          residence: {
+            hostType: body.residence.hostType,
+            invitation:
+              body.residence.invitation === undefined
+                ? undefined
+                : {
+                    givenName: body.residence.invitation.givenName,
+                    surname: body.residence.invitation.surname,
+                    birthDate: {
+                      day: body.residence.invitation.birthDate.day,
+                      month: body.residence.invitation.birthDate.month,
+                      year: body.residence.invitation.birthDate.year,
+                    },
+                    province: body.residence.invitation.province,
+                    postalCode: body.residence.invitation.postalCode,
+                    city: body.residence.invitation.city,
+                    address: body.residence.invitation.address,
+                    phone: body.residence.invitation.phone,
+                    email: body.residence.invitation.email,
                   },
-                  province: body.residence.invitation.province,
-                  postalCode: body.residence.invitation.postalCode,
-                  city: body.residence.invitation.city,
-                  address: body.residence.invitation.address,
-                  phone: body.residence.invitation.phone,
-                  email: body.residence.invitation.email,
-                },
-          hotel:
-            body.residence.hotel === undefined
-              ? undefined
-              : {
-                  name: body.residence.hotel.name,
-                  postalCode: body.residence.hotel.postalCode,
-                  city: body.residence.hotel.city,
-                  street: body.residence.hotel.street,
-                  building: body.residence.hotel.building,
-                  phone: body.residence.hotel.phone,
-                },
+            hotel:
+              body.residence.hotel === undefined
+                ? undefined
+                : {
+                    name: body.residence.hotel.name,
+                    postalCode: body.residence.hotel.postalCode,
+                    city: body.residence.hotel.city,
+                    street: body.residence.hotel.street,
+                    building: body.residence.hotel.building,
+                    phone: body.residence.hotel.phone,
+                  },
+          },
+          applicantOutcome: {
+            paidBy: body.applicantOutcome.paidBy,
+            means: body.applicantOutcome.means,
+            sponsorMeans: body.applicantOutcome.sponsorMeans,
+            otherSponsorName: body.applicantOutcome.otherSponsorName,
+          },
         },
-        applicantOutcome: {
-          paidBy: body.applicantOutcome.paidBy,
-          means: body.applicantOutcome.means,
-          sponsorMeans: body.applicantOutcome.sponsorMeans,
-          otherSponsorName: body.applicantOutcome.otherSponsorName,
+        {
+          mailboxAddress: mailbox.address,
+          waitForVerificationCode: (): Promise<string> =>
+            this.mailClient.waitForVerificationCode(mailbox.id),
         },
-      });
+      );
     } catch (error: unknown) {
       const exception = this.toHttpException(error);
       const status = exception.getStatus();
